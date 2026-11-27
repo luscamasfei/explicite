@@ -6,6 +6,17 @@
 <title>Explicite | Diagnóstico 360º de Maturidade Digital</title>
 <meta name="description" content="Responda 8 perguntas sobre nuvem, sistemas, IA e segurança e receba um laudo de maturidade digital com plano de ação.">
 <link rel="icon" type="image/png" href="favicon.png">
+<script>
+  /* Aplica o tema antes da pintura: preferência salva ou, na primeira visita, a do sistema */
+  (function () {
+    var tema = null;
+    try { tema = localStorage.getItem('explicite-tema'); } catch (e) {}
+    if (tema !== 'light' && tema !== 'dark') {
+      tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', tema);
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..600&display=swap" rel="stylesheet">
@@ -26,45 +37,51 @@
       <img class="lamina lamina-2" src="logo-e.png" alt="">
       <img class="lamina lamina-3" src="logo-e.png" alt="">
     </span>
-    <span class="nome-caixa"><img class="nome" src="logo-nome.png" alt=""><i class="varredura"></i></span>
+    <span class="nome-caixa"><img class="nome so-escuro" src="logo-nome.png" alt=""><img class="nome so-claro" src="logo-nome-escuro.png" alt=""><i class="varredura"></i></span>
   </div>
 </div>
 
 <header id="abertura" class="abertura nao-imprimir">
-  <svg class="anel-fundo" viewBox="0 0 1000 1000" aria-hidden="true">
-    <defs>
-      <linearGradient id="grad-anel" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#39E3FF"/>
-        <stop offset="1" stop-color="#1E6BFF"/>
-      </linearGradient>
-    </defs>
-    <g stroke="url(#grad-anel)" stroke-width="2.5" fill="none">
-      <path d="M528 62 A439 439 0 0 1 938 472"/>
-      <path d="M938 528 A439 439 0 0 1 528 938"/>
-      <path d="M472 938 A439 439 0 0 1 62 528"/>
-      <path d="M62 472 A439 439 0 0 1 472 62"/>
-    </g>
-    <g stroke="#E9F3F5" stroke-width="2.5" stroke-linecap="round">
-      <path d="M500 30V92M500 908V970M30 500H92M908 500H970"/>
-    </g>
-    <circle cx="500" cy="500" r="330" stroke="#8DA6AE" stroke-opacity=".2" stroke-width="1"/>
-  </svg>
+  <canvas id="particulas" class="particulas" aria-hidden="true"></canvas>
 
   <div class="topo moldura">
     <a href="#abertura" id="marca-cabecalho" class="marca" aria-label="Explicite">
       <span class="emblema"><img class="anel" src="logo-anel.png" alt=""><img src="logo-e.png" alt=""></span>
-      <img class="nome" src="logo-nome.png" alt="">
+      <img class="nome so-escuro" src="logo-nome.png" alt=""><img class="nome so-claro" src="logo-nome-escuro.png" alt="">
     </a>
-  </div>
-
-  <div class="abertura-texto moldura">
-    <h1 class="manchete">Explicite a maturidade digital da sua empresa</h1>
-    <p class="subtitulo">8 perguntas sobre nuvem, sistemas, IA e segurança. Um laudo com nota, prioridades e plano de ação.</p>
-    <div class="acoes">
-      <button type="button" id="btn-comecar" class="botao botao-claro">Começar diagnóstico</button>
-      <button type="button" id="btn-demo" class="botao-texto">Carregar caso exemplo</button>
+    <div class="topo-botoes">
+    <button type="button" id="btn-evento" class="botao-tema" aria-pressed="false" aria-label="Modo evento: tela cheia e vitrine automática (tecla F)" title="Modo evento (tecla F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button type="button" id="btn-tema" class="botao-tema" aria-label="Tema escuro ativo. Mudar para o tema claro">
+      <svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>
+    </button>
     </div>
   </div>
+
+  <div class="abertura-corpo moldura">
+    <div class="abertura-texto">
+      <p class="chamada"><i></i>Diagnóstico 360º · 8 perguntas · laudo na hora</p>
+      <h1 class="manchete">Explicite a <span class="grad">maturidade digital</span> da sua empresa</h1>
+      <p class="subtitulo">8 perguntas sobre nuvem, sistemas, IA e segurança. Um laudo com nota, prioridades e plano de ação.</p>
+      <div class="acoes">
+        <button type="button" id="btn-comecar" class="botao botao-claro botao-chamativo">Começar diagnóstico</button>
+        <button type="button" id="btn-demo" class="botao-texto">Carregar caso exemplo</button>
+      </div>
+      <div class="qr">
+        <img src="qr-site.svg" alt="QR code para luscamasfei.github.io/explicite" width="112" height="112">
+        <p><strong>Faça no seu celular</strong>Aponte a câmera para o código ou acesse luscamasfei.github.io/explicite</p>
+      </div>
+    </div>
+
+    <figure class="vivo" id="vivo">
+      <div class="anel-vivo" data-anel role="img" aria-label="Medidor de exemplo com notas fictícias, que mudam a cada poucos segundos"></div>
+      <figcaption class="vivo-legenda" aria-hidden="true"><span class="ao-vivo"><i></i>Exemplo ao vivo</span><span id="vivo-empresa"></span><span id="vivo-estagio" class="vivo-estagio"></span></figcaption>
+    </figure>
+  </div>
+
+  <div class="faixa" aria-hidden="true"><div class="faixa-trilho" id="faixa"></div></div>
 </header>
 
 <main>
@@ -99,7 +116,7 @@
     <div class="laudo-topo surge">
       <span class="marca" aria-label="Explicite">
         <span class="emblema"><img class="anel" src="logo-anel.png" alt=""><img src="logo-e.png" alt=""></span>
-        <img class="nome" src="logo-nome.png" alt="">
+        <img class="nome so-escuro" src="logo-nome.png" alt=""><img class="nome so-claro" src="logo-nome-escuro.png" alt="">
       </span>
       <img class="logo-impressao" src="logo.png" alt="Explicite">
       <span>Protocolo <span id="l-protocolo"></span>, emitido em <span id="l-data"></span></span>
@@ -109,6 +126,7 @@
       <div class="surge" style="--d:.1s">
         <h2 id="titulo-laudo" class="empresa"></h2>
         <p id="l-identificacao" class="identificacao"></p>
+        <p id="l-caso" class="caso" hidden></p>
         <p class="selo"><i></i><span id="l-estagio"></span></p>
         <p id="l-resumo" class="resumo"></p>
         <p id="l-trava" class="alerta" hidden></p>
@@ -147,7 +165,7 @@
     <section class="metodo">
       <p><strong>Como a nota é calculada.</strong> Cada resposta vale de 0 a 3 pontos. A nota do pilar é a soma das duas perguntas dividida por 6. O índice geral é a soma das 8 perguntas dividida por 24. Estágios: Iniciante até 34%, Em Transição de 35% a 59%, Conectada de 60% a 84%, Líder Digital a partir de 85%. Não ter backup, ter senhas compartilhadas ou expor dados pessoais em IA pública limita o estágio a Em Transição, seja qual for a nota.</p>
       <p>Este laudo é orientativo e foi gerado por regras automáticas. Um especialista deve revisá-lo antes da execução, e ele não substitui auditoria técnica nem assessoria jurídica.</p>
-      <p>Especialista responsável: <strong>Lucas Maffei</strong></p>
+      <p>Especialistas responsáveis: <strong>Lucas Maffei</strong>, <strong>Vinicius De Marco Rodrigues</strong>, <strong>Matheus Pereira</strong> e <strong>Thales Monteiro</strong></p>
     </section>
 
     <div class="acoes nao-imprimir">
@@ -158,11 +176,46 @@
   </article>
 </main>
 
+<section id="equipe" class="equipe moldura nao-imprimir" aria-labelledby="titulo-equipe">
+  <p class="equipe-rotulo">Quem fez</p>
+  <h2 id="titulo-equipe" class="equipe-titulo">Especialistas responsáveis</h2>
+  <ul class="equipe-lista">
+    <li><span class="monograma" aria-hidden="true">LM</span><span><strong>Lucas Maffei</strong>Especialista</span></li>
+    <li><span class="monograma" aria-hidden="true">VR</span><span><strong>Vinicius De Marco Rodrigues</strong>Especialista</span></li>
+    <li><span class="monograma" aria-hidden="true">MP</span><span><strong>Matheus Pereira</strong>Especialista</span></li>
+    <li><span class="monograma" aria-hidden="true">TM</span><span><strong>Thales Monteiro</strong>Especialista</span></li>
+  </ul>
+  <p class="equipe-curso">Unidade curricular Exploração Digital e Fundamentos Tecnológicos</p>
+</section>
+
+<div id="vitrine" class="vitrine nao-imprimir" role="region" aria-label="Vitrine automática com casos fictícios. Toque ou pressione qualquer tecla para começar." hidden>
+  <div class="vitrine-corpo moldura">
+    <div class="vitrine-texto">
+      <p class="ao-vivo"><i></i>Diagnóstico ao vivo · caso fictício</p>
+      <p id="v-empresa" class="vitrine-empresa"></p>
+      <p id="v-identificacao" class="vitrine-identificacao"></p>
+      <p id="v-historia" class="vitrine-historia"></p>
+      <p class="selo"><i></i><span id="v-estagio"></span></p>
+      <p id="v-risco" class="alerta" hidden></p>
+      <p id="v-acao" class="vitrine-acao"></p>
+    </div>
+    <div class="vitrine-medidor" data-anel></div>
+  </div>
+  <div class="vitrine-rodape moldura">
+    <div class="qr">
+      <img src="qr-site.svg" alt="" width="112" height="112">
+      <p><strong>Descubra a nota da sua empresa</strong>Aponte a câmera ou toque na tela para começar</p>
+    </div>
+    <p class="vitrine-toque">Toque para começar</p>
+  </div>
+  <i class="vitrine-progresso" id="v-progresso"></i>
+</div>
+
 <footer class="rodape nao-imprimir">
   <div class="moldura">
     <p><strong>Privacy by Design (LGPD): todos os cálculos são processados localmente no seu navegador.</strong></p>
-    <p>Os dados preenchidos não são enviados nem armazenados em bancos de dados externos, e somem ao fechar a página. Fontes e bibliotecas vêm de CDNs públicas, que não recebem o conteúdo do formulário.</p>
-    <p>Criado por Lucas Maffei para a unidade curricular Exploração Digital e Fundamentos Tecnológicos.</p>
+    <p>Os dados preenchidos não são enviados nem armazenados em bancos de dados externos, e somem ao fechar a página. Só a preferência de tema, claro ou escuro, fica guardada neste navegador. Fontes e bibliotecas vêm de CDNs públicas, que não recebem o conteúdo do formulário.</p>
+    <p>Criado por Lucas Maffei, Vinicius De Marco Rodrigues, Matheus Pereira e Thales Monteiro para a unidade curricular Exploração Digital e Fundamentos Tecnológicos.</p>
   </div>
 </footer>
 

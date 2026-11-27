@@ -217,10 +217,104 @@ const ESTAGIOS = [
 const PATAMAR = 60;
 
 
-const DEMO = {
-  empresa: 'Distribuidora Sol Nascente (fictícia)', setor: 'varejo', porte: 1, software: 'legado',
-  respostas: { hospedagem: 1, backup: 1, integracao: 1, indicadores: 2, automacao: 1, usoia: 2, acesso: 1, lgpd: 0 }
+/* ---------- Caso exemplo aleatório ----------
+   Cada cenário tem uma tendência de nota por pilar (escala 0 a 3), setores, portes e softwares
+   compatíveis e uma história. As respostas são a tendência do pilar mais um ruído aleatório.
+   usoia: lista de índices coerentes com o cenário (0 = cada um usa por conta própria, 1 = ainda não usamos).
+   risco: chance de resposta 0 em cada pergunta crítica; sem chance, a resposta crítica fica entre 1 e 3.
+   fixas: respostas que a história exige. */
+const TODOS_SETORES = ['varejo', 'industria', 'servicos', 'saude', 'educacao', 'outro'];
+const CENARIOS = [
+  { id: 'legado', nome: 'Legado em risco', setores: ['industria', 'varejo', 'outro'], portes: [1, 2, 3], softwares: ['legado'],
+    tendencia: { infra: .8, sistemas: 1.3, ia: .7, gov: 1.2 }, usoia: [1, 1, 0], risco: { backup: .45, acesso: .2 },
+    historia: 'ERP antigo instalado num servidor de oito anos, backup em HD externo que o gerente leva para casa e nenhum teste de restauração.' },
+  { id: 'nativa', nome: 'Nativa digital', setores: ['servicos', 'educacao', 'varejo'], portes: [0, 1, 2], softwares: ['pronto', 'medida'],
+    tendencia: { infra: 2.7, sistemas: 2.6, ia: 2.4, gov: 2.5 }, usoia: [2, 3], risco: {},
+    historia: 'Nasceu na nuvem, usa só ferramentas SaaS e já mede o ganho das automações. O desafio agora é crescer sem perder o controle dos custos.' },
+  { id: 'crescimento', nome: 'Crescimento acelerado', setores: ['varejo', 'servicos', 'industria'], portes: [1, 2], softwares: ['pronto', 'legado'],
+    tendencia: { infra: 1.7, sistemas: 1, ia: 1.4, gov: 1.3 }, usoia: [0, 2], risco: { acesso: .3 },
+    historia: 'Dobrou de tamanho em dois anos. As planilhas não acompanharam e cada área criou os próprios controles.' },
+  { id: 'enxuta', nome: 'Pequena e enxuta', setores: ['servicos', 'saude', 'varejo', 'outro'], portes: [0, 1], softwares: ['pronto'],
+    tendencia: { infra: .9, sistemas: .8, ia: .7, gov: 1 }, usoia: [1, 0], risco: { acesso: .45, backup: .25 },
+    historia: 'Não há equipe de TI: um técnico terceirizado aparece quando algo quebra e os arquivos ficam num computador do escritório.' },
+  { id: 'sensiveis', nome: 'Dados sensíveis em adequação', setores: ['saude', 'educacao'], portes: [1, 2, 3], softwares: ['pronto', 'medida'],
+    tendencia: { infra: 2.1, sistemas: 1.9, ia: 1.3, gov: 1 }, usoia: [1, 2], risco: { lgpd: .3 },
+    historia: 'A infraestrutura é organizada, mas os dados de pacientes ou alunos ainda não foram mapeados e a adequação à LGPD começou há pouco.' },
+  { id: 'iasemregra', nome: 'IA sem política', setores: ['servicos', 'varejo', 'educacao', 'outro'], portes: [0, 1, 2], softwares: ['pronto', 'medida'],
+    tendencia: { infra: 1.8, sistemas: 1.8, ia: 1.6, gov: 1.1 }, usoia: [0], risco: { lgpd: .6 },
+    historia: 'A equipe adotou IA generativa por conta própria e ganhou velocidade, mas ninguém sabe quais dados de clientes já foram colados nessas ferramentas.' },
+  { id: 'ransomware', nome: 'Depois do ransomware', setores: TODOS_SETORES, portes: [1, 2], softwares: ['legado', 'pronto'],
+    tendencia: { infra: 1.4, sistemas: 1.5, ia: 1, gov: 1.4 }, usoia: [1, 0, 2], risco: { acesso: .35 }, fixas: { backup: 2 },
+    historia: 'Perdeu uma semana de vendas num ataque de ransomware. Agora tem backup automático em nuvem, mas nunca testou a restauração.' },
+  { id: 'modernizacao', nome: 'Em modernização', setores: TODOS_SETORES, portes: [2, 3], softwares: ['medida', 'legado'],
+    tendencia: { infra: 2.4, sistemas: 2.3, ia: 2, gov: 2.3 }, usoia: [2, 3], risco: {},
+    historia: 'A TI virtualizou os servidores e já tem política de acesso. O plano é migrar para a nuvem sem parar a operação.' },
+  { id: 'fabrica', nome: 'Fábrica conectada', setores: ['industria'], portes: [1, 2, 3], softwares: ['medida', 'legado'],
+    tendencia: { infra: 1.9, sistemas: 2.4, ia: 1.7, gov: 1.7 }, usoia: [1, 2], risco: {},
+    historia: 'O apontamento de produção alimenta o ERP em tempo real, mas a rede das máquinas ainda divide espaço com a rede do escritório.' }
+];
+
+/* Partes dos nomes fictícios: tipo de negócio por setor + um núcleo */
+const NOME_TIPOS = {
+  varejo: ['Distribuidora', 'Empório', 'Magazine', 'Atacadista', 'Mercado', 'Ótica', 'Livraria', 'Papelaria'],
+  industria: ['Metalúrgica', 'Indústria', 'Têxtil', 'Embalagens', 'Usinagem', 'Laticínios', 'Móveis'],
+  servicos: ['Consultoria', 'Contabilidade', 'Engenharia', 'Agência', 'Assessoria', 'Arquitetura'],
+  saude: ['Clínica', 'Laboratório', 'Odontologia', 'Centro Médico', 'Fisioterapia', 'Policlínica'],
+  educacao: ['Colégio', 'Escola', 'Instituto', 'Centro Educacional', 'Escola de Idiomas'],
+  outro: ['Grupo', 'Cooperativa', 'Companhia', 'Associação']
 };
+const NOME_NUCLEOS = ['Sol Nascente', 'Ipê Roxo', 'Maré Mansa', 'Serra Clara', 'Rio Manso', 'Lua Cheia', 'Brisa Leve', 'Terra Boa',
+  'Pedra Lisa', 'Cajueiro', 'Bem-te-vi', 'Sabiá', 'Quaresmeira', 'Vento Sul', 'Beija-Flor', 'Caravela', 'Seriema', 'Jabuticaba',
+  'Arco-Íris', 'Mandacaru', 'Tucano', 'Estrela Guia', 'Canto da Mata', 'Pôr do Sol', 'Raiz Forte', 'Fio de Prata', 'Céu Aberto', 'Bons Ventos'];
+
+const sorteio = { nomes: new Set(), ultimoCenario: null };
+const RISCOS_NOME = { backup: 'falta de backup', acesso: 'senhas compartilhadas', lgpd: 'dados pessoais em IAs públicas' };
+
+/* Número em [0, 1): crypto quando houver, Math.random como alternativa */
+function aleatorio() {
+  try {
+    const buf = new Uint32Array(1);
+    window.crypto.getRandomValues(buf);
+    return buf[0] / 4294967296;
+  } catch (e) {
+    return Math.random();
+  }
+}
+const sortear = lista => lista[Math.floor(aleatorio() * lista.length)];
+const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+
+/* estado: de quem é o sorteio (botão de demo, abertura, faixa ou vitrine). Sem lista de nomes, o nome pode repetir. */
+function gerarDemo(estado = sorteio) {
+  const cenario = sortear(CENARIOS.filter(c => c.id !== estado.ultimoCenario));
+  const setor = sortear(cenario.setores);
+  const usados = estado.nomes || new Set();
+  let empresa = '';
+  for (let tentativa = 0; tentativa < 300 && (!empresa || usados.has(empresa)); tentativa++) {
+    empresa = `${sortear(NOME_TIPOS[setor])} ${sortear(NOME_NUCLEOS)} (fictícia)`;
+  }
+  if (usados.has(empresa)) empresa = empresa.replace(' (fictícia)', ` ${usados.size + 1} (fictícia)`);
+
+  const respostas = {};
+  PILARES.forEach(p => p.perguntas.forEach(q => {
+    const ruido = (aleatorio() * 2 - 1) * .9;
+    let nivel = limitar(Math.round(cenario.tendencia[p.id] + ruido), 0, 3);
+    if (q.critica) nivel = aleatorio() < (cenario.risco[q.id] || 0) ? 0 : Math.max(nivel, 1);
+    respostas[q.id] = nivel;
+  }));
+  respostas.usoia = sortear(cenario.usoia);
+  Object.assign(respostas, cenario.fixas);
+  /* Quem ainda não usa IA não pode estar colando dados de clientes em IA pública */
+  if (respostas.usoia === 1 && respostas.lgpd === 0) respostas.lgpd = 1;
+
+  usados.add(empresa);
+  estado.ultimoCenario = cenario.id;
+  return {
+    empresa, setor, respostas,
+    porte: sortear(cenario.portes),
+    software: sortear(cenario.softwares),
+    cenario: { nome: cenario.nome, historia: cenario.historia }
+  };
+}
 
 /* ---------- Motor de cálculo ---------- */
 
@@ -261,11 +355,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const PERGUNTAS = PILARES.flatMap(p => p.perguntas.map(q => ({ ...q, pilarNome: p.nome })));
 const TOTAL = PERGUNTAS.length;
-const CORES_PILAR = ['#39E3FF', '#2FB5FF', '#2592FF', '#1E6BFF'];
 const VAO = 7;
 const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let passo = 0;
 let grafico = null;
+let casoDemo = null;
+let particulas = null;
 
 function contar(el, valor, { de = Number(el.dataset.valor || 0), atraso = 0, duracao = 620 } = {}) {
   cancelAnimationFrame(el._contagem);
@@ -409,7 +504,8 @@ function renderizarLaudo(f, r, primeira) {
   if (primeira && !semMovimento) {
     folha.classList.add('revelando');
     clearTimeout(folha._fim);
-    folha._fim = setTimeout(() => folha.classList.remove('revelando'), 1400);
+    folha._fim = setTimeout(() => folha.classList.remove('revelando'), 3400);
+    if (r.estagio.nome === 'Líder Digital') setTimeout(comemorar, 1500);
   }
   const ctx = { setor: f.setor, porte: f.porte, software: f.software };
   const agora = new Date();
@@ -419,7 +515,9 @@ function renderizarLaudo(f, r, primeira) {
   $('l-data').textContent = agora.toLocaleDateString('pt-BR');
   $('titulo-laudo').textContent = f.empresa;
   $('l-identificacao').textContent = `${SETORES[f.setor].nome}, ${PORTES[f.porte].toLowerCase()} colaboradores, software ${SOFTWARES[f.software].toLowerCase()}`;
-  contar($('l-geral'), r.geral, primeira ? { de: 0, atraso: 200, duracao: 1100 } : {});
+  $('l-caso').hidden = !casoDemo;
+  $('l-caso').textContent = casoDemo ? `Caso exemplo fictício · cenário ${casoDemo.nome}. ${casoDemo.historia}` : '';
+  contar($('l-geral'), r.geral, primeira ? { de: 0, atraso: 200, duracao: 1400 } : {});
   $('l-estagio').textContent = r.estagio.nome;
   $('l-resumo').textContent = r.estagio.resumo;
   r.pilares.forEach(p => { $(`q-${p.id}`).textContent = `${p.nota}%`; });
@@ -427,7 +525,7 @@ function renderizarLaudo(f, r, primeira) {
   const trava = $('l-trava');
   trava.hidden = r.riscos.length === 0;
   if (r.riscos.length) {
-    const nomes = r.riscos.map(q => ({ backup: 'falta de backup', acesso: 'senhas compartilhadas', lgpd: 'dados pessoais em IAs públicas' }[q.id]));
+    const nomes = r.riscos.map(q => RISCOS_NOME[q.id]);
     trava.textContent = `Risco crítico: ${juntar(nomes)}. ` + (r.travado
       ? `Pela nota, a empresa seria classificada acima de Em Transição, mas ${r.riscos.length > 1 ? 'esses riscos limitam' : 'esse risco limita'} o estágio até a correção.`
       : `Resolva ${r.riscos.length > 1 ? 'esses pontos' : 'esse ponto'} antes de qualquer outro investimento.`);
@@ -485,6 +583,24 @@ function dadosDoMedidor(r) {
   return r.pilares.flatMap(p => [p.nota, 100 - p.nota, VAO]);
 }
 
+/* As cores do medidor vêm das variáveis do tema ativo, no style.css */
+function coresDoTema() {
+  const css = getComputedStyle(document.documentElement);
+  const v = nome => css.getPropertyValue(nome).trim();
+  return {
+    pilares: [1, 2, 3, 4].map(n => v(`--pilar-${n}`)),
+    trilho: v('--trilho'), superficie: v('--superficie'), texto: v('--texto'), linha: v('--dica-borda')
+  };
+}
+
+function pintarMedidor(cores) {
+  const ds = grafico.data.datasets[0];
+  ds.backgroundColor = ds.hoverBackgroundColor = cores.pilares.flatMap(cor => [cor, cores.trilho, 'transparent']);
+  Object.assign(grafico.options.plugins.tooltip, {
+    backgroundColor: cores.superficie, borderColor: cores.linha, titleColor: cores.texto, bodyColor: cores.texto
+  });
+}
+
 function desenharMedidor(r) {
   if (typeof Chart === 'undefined') {
     $('grafico').hidden = true;
@@ -497,15 +613,16 @@ function desenharMedidor(r) {
     grafico.update();
     return;
   }
-  const trilho = 'rgba(141, 166, 174, .2)';
+  const cores = coresDoTema();
+  const fatias = cores.pilares.flatMap(cor => [cor, cores.trilho, 'transparent']);
   grafico = new Chart($('grafico'), {
     type: 'doughnut',
     data: {
       labels: r.pilares.flatMap(p => [p.curto, '', '']),
       datasets: [{
         data: dados,
-        backgroundColor: CORES_PILAR.flatMap(cor => [cor, trilho, 'transparent']),
-        hoverBackgroundColor: CORES_PILAR.flatMap(cor => [cor, trilho, 'transparent']),
+        backgroundColor: fatias,
+        hoverBackgroundColor: fatias,
         borderWidth: 0,
         hoverOffset: 0
       }]
@@ -521,8 +638,10 @@ function desenharMedidor(r) {
         tooltip: {
           filter: i => i.dataIndex % 3 === 0,
           displayColors: false,
-          backgroundColor: '#0B2127',
-          borderColor: 'rgba(233, 243, 245, .2)',
+          backgroundColor: cores.superficie,
+          borderColor: cores.linha,
+          titleColor: cores.texto,
+          bodyColor: cores.texto,
           borderWidth: 1,
           titleFont: { family: 'Geist' }, bodyFont: { family: 'Geist' },
           callbacks: { label: i => `Nota: ${i.raw}%` }
@@ -532,7 +651,36 @@ function desenharMedidor(r) {
   });
 }
 
+/* Tema claro e escuro: só a preferência de tema é salva no navegador */
+const CHAVE_TEMA = 'explicite-tema';
+const temaAtual = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+
+function lerTemaSalvo() {
+  try {
+    const t = localStorage.getItem(CHAVE_TEMA);
+    return t === 'light' || t === 'dark' ? t : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function aplicarTema(tema, { salvar = false } = {}) {
+  document.documentElement.setAttribute('data-theme', tema);
+  if (salvar) {
+    try { localStorage.setItem(CHAVE_TEMA, tema); } catch (e) { /* sem armazenamento: o tema vale só nesta visita */ }
+  }
+  $('btn-tema').setAttribute('aria-label', tema === 'light'
+    ? 'Tema claro ativo. Mudar para o tema escuro'
+    : 'Tema escuro ativo. Mudar para o tema claro');
+  if (grafico) {
+    pintarMedidor(coresDoTema());
+    grafico.update('none');
+  }
+  if (particulas) particulas.medir();
+}
+
 function aplicarFicha(d) {
+  casoDemo = d.cenario || null;
   $('empresa').value = d.empresa;
   $('setor').value = d.setor;
   $('porte').value = d.porte;
@@ -543,10 +691,298 @@ function aplicarFicha(d) {
   atualizar();
 }
 
+/* ---------- Abertura chamativa e modo evento ---------- */
+
+/* Anel da logo como medidor: um quadrante por pilar, na mesma ordem do laudo */
+const ARCOS = ['M528 62 A439 439 0 0 1 938 472', 'M938 528 A439 439 0 0 1 528 938', 'M472 938 A439 439 0 0 1 62 528', 'M62 472 A439 439 0 0 1 472 62'];
+
+function criarAnel(caixa) {
+  const arco = (classe, i) => `<path class="${classe} q${i + 1}" d="${ARCOS[i]}" pathLength="100"${classe === 'valor-q' ? ' stroke-dasharray="0 100"' : ''}/>`;
+  caixa.classList.add('anel');
+  caixa.innerHTML = `
+    <svg class="anel-svg" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+      <circle class="circulo" cx="500" cy="500" r="345"/>
+      <g>${ARCOS.map((_, i) => arco('trilho-q', i)).join('')}</g>
+      <g class="valores">${ARCOS.map((_, i) => arco('valor-q', i)).join('')}</g>
+      <path class="marcas" d="M500 30V92M500 908V970M30 500H92M908 500H970"/>
+    </svg>
+    ${PILARES.map((p, i) => `<p class="anel-q q${i + 1}" aria-hidden="true"><b>0%</b>${esc(p.eixo)}</p>`).join('')}
+    <div class="anel-centro" aria-hidden="true"><p class="anel-num"><span>0</span><small>%</small></p><p class="anel-rotulo">Maturidade digital</p></div>`;
+  const valores = [...caixa.querySelectorAll('.valor-q')];
+  const notas = [...caixa.querySelectorAll('.anel-q b')];
+  const numero = caixa.querySelector('.anel-num span');
+  return {
+    mostrar(r) {
+      r.pilares.forEach((p, i) => {
+        valores[i].style.strokeDasharray = `${p.nota} 100`;
+        notas[i].textContent = `${p.nota}%`;
+      });
+      contar(numero, r.geral, { duracao: 1000 });
+    }
+  };
+}
+
+function exemploAleatorio(estado) {
+  const d = gerarDemo(estado);
+  return { d, r: calcular(d.respostas) };
+}
+
+/* Medidor ao vivo na abertura: troca de empresa fictícia a cada 5 segundos */
+const heroiSorteio = { nomes: null, ultimoCenario: null };
+let anelHeroi = null;
+let heroiVisivel = true;
+
+function trocarExemploDaAbertura() {
+  const { d, r } = exemploAleatorio(heroiSorteio);
+  anelHeroi.mostrar(r);
+  $('vivo-empresa').textContent = d.empresa;
+  $('vivo-estagio').textContent = r.estagio.nome;
+}
+
+function iniciarAbertura() {
+  anelHeroi = criarAnel(document.querySelector('#vivo [data-anel]'));
+  trocarExemploDaAbertura();
+  new IntersectionObserver(([e]) => { heroiVisivel = e.isIntersecting; }).observe($('abertura'));
+  /* Com movimento reduzido, o exemplo fica parado */
+  if (!semMovimento) {
+    setInterval(() => {
+      if (heroiVisivel && !document.hidden && $('vitrine').hidden) trocarExemploDaAbertura();
+    }, 5000);
+  }
+}
+
+/* Faixa rolante: a lista aparece duas vezes para o laço não ter emenda */
+function montarFaixa() {
+  const estado = { nomes: new Set(), ultimoCenario: null };
+  const itens = Array.from({ length: 14 }, () => {
+    const { d, r } = exemploAleatorio(estado);
+    const risco = r.riscos.length ? `<span class="faixa-risco">risco: ${esc(RISCOS_NOME[r.riscos[0].id])}</span>` : '';
+    return `<span class="faixa-item"><b>${esc(d.empresa)}</b><span class="faixa-nota">${r.geral}%</span><span>${esc(r.estagio.nome)}</span>${risco}</span>`;
+  }).join('');
+  $('faixa').innerHTML = itens + itens;
+}
+
+/* Partículas de dados orbitando o medidor da abertura (desligadas com movimento reduzido) */
+function iniciarParticulas() {
+  const tela = $('particulas');
+  const ctx = tela.getContext && tela.getContext('2d');
+  if (semMovimento || !ctx) { tela.remove(); return null; }
+  const abertura = $('abertura');
+  let w = 0, h = 0, cx = 0, cy = 0, raio = 0, cor = '#39E3FF', quadro = 0;
+  const pontos = Array.from({ length: 70 }, () => ({
+    angulo: aleatorio() * Math.PI * 2,
+    distancia: .55 + aleatorio() * 1.1,
+    velocidade: (aleatorio() * .6 + .15) * (aleatorio() < .5 ? -1 : 1) / 1000,
+    fase: aleatorio() * 6,
+    tamanho: aleatorio() * 1.6 + .6
+  }));
+
+  function medir() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const caixa = abertura.getBoundingClientRect();
+    const anel = document.querySelector('#vivo .anel').getBoundingClientRect();
+    w = caixa.width; h = caixa.height;
+    tela.width = Math.round(w * dpr); tela.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = anel.left - caixa.left + anel.width / 2;
+    cy = anel.top - caixa.top + anel.height / 2;
+    raio = anel.width / 2;
+    cor = getComputedStyle(document.documentElement).getPropertyValue('--ciano').trim() || cor;
+  }
+
+  function desenhar(agora) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = cor;
+    for (const p of pontos) {
+      const a = p.angulo + agora * p.velocidade;
+      const d = raio * p.distancia;
+      ctx.globalAlpha = .14 + .34 * (.5 + .5 * Math.sin(agora / 900 + p.fase));
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .94, p.tamanho, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    quadro = requestAnimationFrame(desenhar);
+  }
+
+  medir();
+  new ResizeObserver(medir).observe(abertura);
+  new IntersectionObserver(([e]) => {
+    cancelAnimationFrame(quadro);
+    if (e.isIntersecting) quadro = requestAnimationFrame(desenhar);
+  }).observe(abertura);
+  return { medir };
+}
+
+/* Confete nas cores dos pilares quando o laudo chega a Líder Digital */
+function comemorar() {
+  if (semMovimento) return;
+  const caixa = document.querySelector('.medidor').getBoundingClientRect();
+  if (caixa.bottom < 0 || caixa.top > window.innerHeight) return;
+  const cores = coresDoTema().pilares;
+  const lote = document.createDocumentFragment();
+  for (let i = 0; i < 48; i++) {
+    const c = document.createElement('i');
+    const angulo = aleatorio() * Math.PI * 2;
+    const forca = 120 + aleatorio() * 280;
+    c.className = 'confete';
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = `left:${caixa.left + caixa.width / 2}px;top:${caixa.top + caixa.height / 2}px;--c:${cores[i % 4]};`
+      + `--dx:${Math.cos(angulo) * forca}px;--sobe:${Math.sin(angulo) * forca * .6 - 120}px;--cai:${Math.sin(angulo) * forca * .4 + 280}px;`
+      + `--r:${(aleatorio() * 2 - 1) * 720}deg;--d:${aleatorio() * .15}s`;
+    lote.appendChild(c);
+  }
+  document.body.appendChild(lote);
+  setTimeout(() => document.querySelectorAll('.confete').forEach(c => c.remove()), 2400);
+}
+
+/* Modo evento: tela cheia, cursor escondido e vitrine depois de um tempo sem uso.
+   ?evento liga o modo ao abrir a página; ?ocioso=30 muda o tempo de espera, em segundos. */
+const parametros = new URLSearchParams(location.search);
+const OCIOSO_MS = (Number(parametros.get('ocioso')) || 45) * 1000;
+const CICLO_MS = 8000;
+const vitrineSorteio = { nomes: null, ultimoCenario: null };
+let modoEvento = false;
+let anelVitrine = null;
+let esperaOcioso = 0, esperaCursor = 0, esperaCiclo = 0, digitacao = 0;
+let pontoInicial = null;
+const vitrineAberta = () => !$('vitrine').hidden;
+
+function entrarTelaCheia() {
+  const raiz = document.documentElement;
+  const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+  if (!pedir || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    const promessa = pedir.call(raiz);
+    if (promessa && promessa.catch) promessa.catch(() => {});
+  } catch (e) { /* o navegador recusou a tela cheia: o modo evento segue sem ela */ }
+}
+
+function sairTelaCheia() {
+  const sair = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!sair || !(document.fullscreenElement || document.webkitFullscreenElement)) return;
+  try {
+    const promessa = sair.call(document);
+    if (promessa && promessa.catch) promessa.catch(() => {});
+  } catch (e) { /* nada a fazer */ }
+}
+
+function ativarModoEvento(ligar, { telaCheia = true } = {}) {
+  modoEvento = ligar;
+  $('btn-evento').setAttribute('aria-pressed', String(ligar));
+  if (ligar) {
+    if (telaCheia) entrarTelaCheia();
+    marcarAtividade();
+    return;
+  }
+  clearTimeout(esperaOcioso);
+  clearTimeout(esperaCursor);
+  document.documentElement.classList.remove('cursor-oculto');
+  if (vitrineAberta()) sairVitrine();
+  sairTelaCheia();
+}
+
+function marcarAtividade() {
+  if (!modoEvento) return;
+  clearTimeout(esperaOcioso);
+  esperaOcioso = setTimeout(entrarVitrine, OCIOSO_MS);
+  document.documentElement.classList.remove('cursor-oculto');
+  clearTimeout(esperaCursor);
+  esperaCursor = setTimeout(() => document.documentElement.classList.add('cursor-oculto'), 3000);
+}
+
+function digitar(el, texto) {
+  clearInterval(digitacao);
+  if (semMovimento) { el.textContent = texto; return; }
+  let n = 0;
+  el.textContent = '';
+  digitacao = setInterval(() => {
+    el.textContent = texto.slice(0, ++n);
+    if (n >= texto.length) clearInterval(digitacao);
+  }, 32);
+}
+
+function cicloDaVitrine() {
+  const { d, r } = exemploAleatorio(vitrineSorteio);
+  digitar($('v-empresa'), d.empresa);
+  $('v-identificacao').textContent = `${SETORES[d.setor].nome}, ${PORTES[d.porte].toLowerCase()} colaboradores`;
+  $('v-historia').textContent = `Cenário ${d.cenario.nome}. ${d.cenario.historia}`;
+  $('v-estagio').textContent = r.estagio.nome;
+  $('v-risco').hidden = r.riscos.length === 0;
+  $('v-risco').textContent = r.riscos.length ? `Risco crítico: ${juntar(r.riscos.map(q => RISCOS_NOME[q.id]))}.` : '';
+  const primeira = r.acoes.find(a => a.nivel < 3);
+  $('v-acao').innerHTML = primeira
+    ? `<strong>Primeira ação:</strong> ${esc(primeira.q.rec[primeira.nivel].t)}`
+    : '<strong>Sem pendências:</strong> manter as boas práticas de cada pilar.';
+  anelVitrine.mostrar(r);
+  const barra = $('v-progresso');
+  barra.style.setProperty('--ciclo', `${CICLO_MS}ms`);
+  barra.classList.remove('correndo');
+  void barra.offsetWidth;
+  barra.classList.add('correndo');
+  esperaCiclo = setTimeout(cicloDaVitrine, CICLO_MS);
+}
+
+function entrarVitrine() {
+  if (!modoEvento || vitrineAberta()) return;
+  /* Privacidade: quem chega depois não vê as respostas de quem saiu */
+  casoDemo = null;
+  $('ficha').reset();
+  $('ficha').hidden = false;
+  irPara(0, { focar: false });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!anelVitrine) anelVitrine = criarAnel(document.querySelector('#vitrine [data-anel]'));
+  pontoInicial = null;
+  $('vitrine').hidden = false;
+  document.documentElement.classList.add('cursor-oculto');
+  cicloDaVitrine();
+}
+
+function sairVitrine() {
+  clearTimeout(esperaCiclo);
+  clearInterval(digitacao);
+  $('vitrine').hidden = true;
+  marcarAtividade();
+  $('btn-comecar').focus({ preventScroll: true });
+}
+
+function iniciarModoEvento() {
+  $('btn-evento').addEventListener('click', () => ativarModoEvento(!modoEvento));
+  /* Na vitrine, o toque ou clique só fecha a vitrine: não chega aos botões de baixo */
+  $('vitrine').addEventListener('click', sairVitrine);
+  window.addEventListener('keydown', e => {
+    if (vitrineAberta()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sairVitrine();
+      return;
+    }
+    const digitandoTexto = ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.target.type !== 'radio';
+    if (!digitandoTexto && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F')) {
+      ativarModoEvento(!modoEvento);
+    }
+  }, true);
+  window.addEventListener('wheel', () => { if (vitrineAberta()) sairVitrine(); }, { passive: true });
+  /* Alguns navegadores disparam pointermove quando o layout muda sob o cursor parado; só conta movimento real */
+  window.addEventListener('pointermove', e => {
+    if (!vitrineAberta()) { marcarAtividade(); return; }
+    if (!pontoInicial) { pontoInicial = { x: e.clientX, y: e.clientY }; return; }
+    if (Math.hypot(e.clientX - pontoInicial.x, e.clientY - pontoInicial.y) > 12) sairVitrine();
+  }, { passive: true });
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(tipo => {
+    window.addEventListener(tipo, () => { if (!vitrineAberta()) marcarAtividade(); }, { passive: true });
+  });
+  if (parametros.has('evento')) ativarModoEvento(true, { telaCheia: false });
+}
+
 /* Eventos */
 
 montarFormulario();
 irPara(0, { focar: false });
+iniciarAbertura();
+montarFaixa();
+particulas = iniciarParticulas();
+iniciarModoEvento();
 
 let proximoPasso = 0;
 function avancarEmSeguida() {
@@ -554,8 +990,10 @@ function avancarEmSeguida() {
   proximoPasso = setTimeout(avancar, semMovimento ? 0 : 300);
 }
 
-$('ficha').addEventListener('input', atualizar);
-$('ficha').addEventListener('change', atualizar);
+/* Qualquer edição manual transforma o caso exemplo numa ficha da pessoa */
+const editarFicha = () => { casoDemo = null; atualizar(); };
+$('ficha').addEventListener('input', editarFicha);
+$('ficha').addEventListener('change', editarFicha);
 $('ficha').addEventListener('submit', e => e.preventDefault());
 $('ficha').addEventListener('click', e => {
   const opcao = e.target.closest('.opcao');
@@ -568,23 +1006,41 @@ document.addEventListener('keydown', e => {
   if ($('ficha').hidden || passo === 0 || digitando || !/^[1-4]$/.test(e.key)) return;
   const q = PERGUNTAS[passo - 1];
   document.querySelector(`input[name="${q.id}"][value="${Number(e.key) - 1}"]`).checked = true;
-  atualizar();
+  editarFicha();
   avancarEmSeguida();
 });
 $('btn-avancar').addEventListener('click', avancar);
 $('btn-voltar').addEventListener('click', () => irPara(passo - 1));
 $('btn-comecar').addEventListener('click', () => abrirFicha(0));
 $('btn-demo').addEventListener('click', () => {
-  aplicarFicha(DEMO);
+  aplicarFicha(gerarDemo());
   $('ficha').hidden = true;
   $('laudo').scrollIntoView();
 });
 $('btn-alterar').addEventListener('click', () => abrirFicha(1));
 $('btn-limpar').addEventListener('click', () => {
+  casoDemo = null;
   $('ficha').reset();
   abrirFicha(0);
 });
 $('btn-imprimir').addEventListener('click', () => window.print());
+
+aplicarTema(temaAtual());
+$('btn-tema').addEventListener('click', () => aplicarTema(temaAtual() === 'light' ? 'dark' : 'light', { salvar: true }));
+/* Enquanto a pessoa não escolher um tema, o site acompanha o sistema */
+const temaDoSistema = window.matchMedia('(prefers-color-scheme: light)');
+const seguirSistema = e => { if (!lerTemaSalvo()) aplicarTema(e.matches ? 'light' : 'dark'); };
+if (temaDoSistema.addEventListener) temaDoSistema.addEventListener('change', seguirSistema);
+/* O laudo sai sempre claro na impressão: o medidor é redesenhado com as cores do tema claro */
+let temaAntesDeImprimir = null;
+window.addEventListener('beforeprint', () => {
+  temaAntesDeImprimir = temaAtual();
+  if (temaAntesDeImprimir !== 'light') aplicarTema('light');
+});
+window.addEventListener('afterprint', () => {
+  if (temaAntesDeImprimir && temaAntesDeImprimir !== temaAtual()) aplicarTema(temaAntesDeImprimir);
+  temaAntesDeImprimir = null;
+});
 
 /* Entrada da logo */
 function tocarEntrada() {

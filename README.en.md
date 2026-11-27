@@ -10,6 +10,9 @@
 
 ## 👥 Responsible Specialists (Authors)
 - **Lucas Maffei**
+- **Vinicius De Marco Rodrigues**
+- **Matheus Pereira**
+- **Thales Monteiro**
 - **Course unit:** Digital Exploration and Technology Fundamentals (*Exploração Digital e Fundamentos Tecnológicos*), Knowledge Objects 05 and 06
 
 ---
@@ -44,26 +47,34 @@ Small and medium-sized businesses know they need to modernize, but they don't kn
 | RF03 Scoring engine | Overall score and pillar scores in JavaScript, with no page reload. |
 | RF04 Dashboard | Dynamic circular gauge (Chart.js), with one quadrant and one score per pillar. |
 | RF05 Report | Best practice plan generated from the answers. |
-| RF06 Demo and export | "Load sample case" and "Print / save report as PDF" buttons (`window.print()`). |
+| RF06 Demo and export | Each click on "Load sample case" generates a new fictitious company from 9 realistic scenarios, such as "Legacy at risk", "AI without a policy" and "After ransomware". Each scenario has a score tendency per pillar, and the answers vary around it, always from 0 to 3. Names never repeat within a session, the same scenario never appears twice in a row, and the report states the scenario and its story. The risk lock shows up only in some scenarios. "Print / save report as PDF" uses `window.print()`. |
+| Light and dark themes | Sun and moon toggle in the header. On the first visit the site follows the system preference (`prefers-color-scheme`), and the theme is applied before the first paint, with no flash. Both palettes meet WCAG AA contrast, the gauge is redrawn when the theme changes, and the printed report is always light. |
+| Convention-ready opening | A live gauge with fictitious companies that change every 5 seconds, a QR code to take the assessment on a phone, a scrolling ticker of assessments, particles around the gauge, and a report with a stage stamp and confetti for Digital Leader. The "Who made it" section introduces the team. |
+| Event mode | Header button or the F key: fullscreen, hidden cursor and, after 45 seconds without use, an automatic showcase of fictitious cases. The showcase clears the previous visitor's form and closes on any tap or key. Opening the page with `?evento` turns the mode on, and `?ocioso=30` changes the idle time. |
 | RNF01 Static cloud hosting | Runs entirely in the browser from `index.html`, with Tailwind and Chart.js via CDN and no build step. CSS and JavaScript live in their own files (see Repository Structure). |
-| RNF02 Responsive | Layout tested on desktop and mobile widths. |
-| RNF03 Privacy by Design | Nothing is sent or stored. The notice is in the footer. |
+| RNF02 Responsive | Layout tested on desktop and mobile, including a 390 px width, in both themes. |
+| RNF03 Privacy by Design | No form data is sent or stored. Only the theme preference (light or dark) is kept in the browser's `localStorage`. The notice is in the footer. |
 | RNF04 Documentation | This file. |
 
 ### Repository Structure
 
 ```text
-├── index.html           Page structure
-├── style.css            Visual identity, animations and print styles
-├── app.js               Questions, scoring engine, report and chart
-├── tailwind.config.js   Tailwind colors and fonts
-├── logo.png             Original logo
-├── logo-anel.png        Ring layer, used in the animations
-├── logo-e.png           E layer, used in the animations
-├── logo-nome.png        Light version of the name, for dark backgrounds
-├── favicon.png          Browser tab icon
-├── README.md            Documentation in Portuguese
-└── README.en.md         Documentation in English
+├── index.html              Page structure and the script that applies the theme
+├── style.css               Visual identity, themes, animations and print styles
+├── app.js                  Questions, scoring engine, sample case, report, chart and theme
+├── tailwind.config.js      Tailwind colors and fonts
+├── logo.png                Original logo
+├── logo-anel.png           Ring layer, used in the animations
+├── logo-e.png              E layer, used in the animations
+├── logo-nome.png           Light version of the name, for dark backgrounds
+├── logo-nome-escuro.png    Dark version of the name, for light backgrounds
+├── favicon.png             Browser tab icon
+├── qr-site.svg             QR code for the site, generated once and saved as a file
+├── package.json            Test dependency (not used by the site)
+├── tests/                  Playwright tests in Chromium, Firefox and WebKit
+├── .github/workflows/      Workflow that runs the tests on every push
+├── README.md               Documentation in Portuguese
+└── README.en.md            Documentation in English
 ```
 
 ## 🛠 3. Generative AI and Tools Used
@@ -73,9 +84,12 @@ Small and medium-sized businesses know they need to modernize, but they don't kn
 | **Claude Code (Claude Opus 5.5)** | Reading the class PDFs, defining the questions, weights and business rules, writing the recommendations, generating the HTML/CSS/JS code, running automated tests and drafting this README. |
 | **TailwindCSS & Chart.js (CDN)** | Styling base and the dynamic maturity gauge. |
 | **GitHub & GitHub Pages** | Version control and static cloud hosting (PaaS/CDN). |
+| **Playwright & GitHub Actions** | End-to-end tests in Chromium, Firefox and WebKit, run on every push. To run them locally: `npm install`, `npm run test:instalar` and `npm test`. |
 
 ## 🧠 4. Build Log: How We Built and Refined the App
 
 1. **Concept and Prompt Engineering:** instead of typing a prompt, we sent the AI the two class PDFs (the slides and the requirements guide), which include the Master Prompt. The AI chose Option B because it is the one the Master Prompt describes, and went beyond it in three ways: the risk lock, the SaaS, PaaS or IaaS recommendation by type of software, and recommendations by sector and company size.
 2. **Adjustments and Technical Refinements:** during the build, we asked the AI to rename the app to "Explicite", which changed the title, logo, report stamp and protocol prefix. After the first release, we asked it to make the site as beautiful as possible using CSS and JavaScript. The AI created a visual concept tied to the app's name (*explicitar* means to make explicit): redaction bars, highlighter marks, an ink-textured stamp and animated score counters. We then moved the CSS and JavaScript out of `index.html` into their own files, added the official logo, split into layers for the intro animation, and adopted Conventional Commits. Finally, we asked for a more modern, minimalist look: the form now shows one question at a time and the chart became the logo's ring, with one quadrant per pillar. Automated tests in Chromium, Firefox and WebKit checked the calculations, the risk lock, live report updates and the layout on simulated desktops, phones and tablets.
-3. **Main Takeaway:** I was surprised by AI's ability to create an entire page, with above-average quality and in little time, from simple instructions like "make a beautiful site, be creative and put it on GitHub". But I realized this only worked because the AI had access to the professor's PDF, with all the requirements clearly defined. In other words, even when developing through Vibe Coding, human thinking remains essential: it is what defines the problem, organizes the rules and decides whether the result makes sense. AI speeds up the work a lot, but the idea and the direction still need to come from someone who understands what they want to build.
+3. **Merging in features from Jumbitos:** Explicite became the project's main site and took in features from another team app, Jumbitos, with the request "I want to bring some of Jumbitos's features into Explicite while keeping Explicite's identity". Jumbitos was used only as a reference: none of its files or visual elements were copied. The sample case no longer shows the same company and the same critical risk every time. Each click now draws one of nine realistic scenarios, with a short story and answers that vary around each pillar's tendency, and the risk lock appears only when the scenario calls for it. The site also gained a light theme, with a toggle in the header, that follows the system preference on the first visit. The printed report is still always light. Finally, the automated tests were added to the repository (`tests/` folder) and now run on GitHub Actions on every push.
+4. **Convention version:** to present the site at a booth, we asked the AI to make the main page more eye-catching. The opening now shows the product at work, with a live gauge, a QR code and a scrolling ticker of fictitious assessments. Event mode turns the screen into an automatic showcase when nobody is using it and clears the previous visitor's answers, keeping Privacy by Design.
+5. **Main Takeaway:** I was surprised by AI's ability to create an entire page, with above-average quality and in little time, from simple instructions like "make a beautiful site, be creative and put it on GitHub". But I realized this only worked because the AI had access to the professor's PDF, with all the requirements clearly defined. In other words, even when developing through Vibe Coding, human thinking remains essential: it is what defines the problem, organizes the rules and decides whether the result makes sense. AI speeds up the work a lot, but the idea and the direction still need to come from someone who understands what they want to build.

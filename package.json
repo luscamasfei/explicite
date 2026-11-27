@@ -1,0 +1,12 @@
+{
+  "name": "explicite",
+  "private": true,
+  "description": "Testes de ponta a ponta do Explicite. O site roda sem build e não depende deste arquivo.",
+  "scripts": {
+    "test": "playwright test -c tests/playwright.config.js",
+    "test:instalar": "playwright install --with-deps"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}
