@@ -494,7 +494,11 @@ function atualizar() {
   const completa = pendenciasCadastro(f).length === 0 && Object.keys(f.respostas).length === TOTAL;
   const primeira = completa && $('laudo').hidden;
   $('laudo').hidden = !completa;
-  if (completa) renderizarLaudo(f, calcular(f.respostas), primeira);
+  if (!completa) return;
+  const r = calcular(f.respostas);
+  renderizarLaudo(f, r, primeira);
+  if (primeira) registrarDiagnostico(f, r);
+  atualizarComparativo(f, r);
 }
 
 /* Laudo */
@@ -649,6 +653,111 @@ function desenharMedidor(r) {
       }
     }
   });
+}
+
+/* ---------- Estatísticas anônimas (Supabase) ----------
+   Conta quantos diagnósticos são feitos e, se a pessoa autorizar, guarda as respostas
+   SEM o nome da empresa, para comparar cada laudo com a média do setor.
+   A chave abaixo é a "publishable key" (ou a "anon key" antiga): ela é pública por
+   natureza e pode ficar no código. Quem protege o banco são as regras de RLS do arquivo
+   supabase/schema.sql. NUNCA coloque aqui a "secret key" nem a "service_role key". */
+const SUPABASE = {
+  url: 'https://SEU-PROJETO.supabase.co',
+  chave: 'COLE-AQUI-A-PUBLISHABLE-KEY'
+};
+const VERSAO = '2026.11';
+const mediasPorSetor = {};
+
+function supabaseAtivo() {
+  /* Testes automatizados (navigator.webdriver) nunca gravam no banco real:
+     ou ficam sem Supabase, ou usam um endereço falso informado pelo próprio teste */
+  if (navigator.webdriver) {
+    if (!window.EXPLICITE_TESTA_SUPABASE) return false;
+    Object.assign(SUPABASE, window.EXPLICITE_TESTA_SUPABASE);
+  }
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE.url) && !SUPABASE.chave.startsWith('COLE');
+}
+
+/* Chamada à API REST do Supabase, sem biblioteca extra. Desiste em 6 segundos. */
+async function chamarSupabase(caminho, corpo, { semResposta = false } = {}) {
+  const cabecalhos = { apikey: SUPABASE.chave, 'Content-Type': 'application/json' };
+  if (SUPABASE.chave.startsWith('eyJ')) cabecalhos.Authorization = `Bearer ${SUPABASE.chave}`; /* "anon key" antiga, em formato JWT */
+  if (semResposta) cabecalhos.Prefer = 'return=minimal';
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), 6000);
+  try {
+    const resposta = await fetch(`${SUPABASE.url}/rest/v1/${caminho}`, {
+      method: 'POST', headers: cabecalhos, body: JSON.stringify(corpo), signal: controle.signal, keepalive: true
+    });
+    if (!resposta.ok) throw new Error(`Supabase respondeu ${resposta.status}`);
+    return semResposta ? null : resposta.json();
+  } finally {
+    clearTimeout(limite);
+  }
+}
+
+/* Um registro por laudo gerado. Casos exemplo (demo) não contam. */
+function registrarDiagnostico(f, r) {
+  if (!supabaseAtivo() || casoDemo) return;
+  const compartilhar = $('compartilhar').checked;
+  const nota = id => r.pilares.find(p => p.id === id).nota;
+  const registro = { origem: modoEvento ? 'evento' : 'site', versao: VERSAO, compartilhado: compartilhar };
+  if (compartilhar) {
+    Object.assign(registro, {
+      setor: f.setor, porte: f.porte, software: f.software,
+      nota_geral: r.geral, nota_infra: nota('infra'), nota_sistemas: nota('sistemas'), nota_ia: nota('ia'), nota_gov: nota('gov'),
+      estagio: r.estagio.nome
+    });
+    PERGUNTAS.forEach(q => { registro[`r_${q.id}`] = f.respostas[q.id]; });
+  }
+  chamarSupabase('diagnosticos', registro, { semResposta: true })
+    .then(() => mostrarContador())
+    .catch(() => { /* sem internet ou banco fora do ar: o laudo continua funcionando normalmente */ });
+}
+
+/* Compara o laudo com a média das empresas do mesmo setor (mínimo de 5 diagnósticos) */
+function escreverComparativo(f, r) {
+  const el = $('l-comparativo');
+  const medias = mediasPorSetor[f.setor];
+  if (!medias || casoDemo) { el.hidden = true; return; }
+  const dif = r.geral - Number(medias.media_geral);
+  const posicao = dif > 2 ? `${dif} pontos acima` : dif < -2 ? `${-dif} pontos abaixo` : 'praticamente igual à';
+  const colunas = { infra: 'media_infra', sistemas: 'media_sistemas', ia: 'media_ia', gov: 'media_gov' };
+  const maiorAtraso = r.pilares
+    .map(p => ({ p, atraso: Number(medias[colunas[p.id]]) - p.nota }))
+    .sort((a, b) => b.atraso - a.atraso)[0];
+  el.textContent = `Comparativo com o setor ${SETORES[f.setor].nome}: ${medias.total} empresas já fizeram o diagnóstico, `
+    + `com nota média de ${Number(medias.media_geral)}%. A sua nota está ${posicao}${dif > 2 || dif < -2 ? ' da' : ''} média. `
+    + (maiorAtraso.atraso > 0
+      ? `Onde você mais fica atrás do setor: ${maiorAtraso.p.nome} (${maiorAtraso.p.nota}% contra ${Number(medias[colunas[maiorAtraso.p.id]])}%). Comece por esse pilar.`
+      : 'Você está à frente da média do setor em todos os pilares.');
+  el.hidden = false;
+}
+
+function atualizarComparativo(f, r) {
+  if (!supabaseAtivo() || casoDemo) { $('l-comparativo').hidden = true; return; }
+  if (f.setor in mediasPorSetor) { escreverComparativo(f, r); return; }
+  mediasPorSetor[f.setor] = null; /* evita buscar o mesmo setor duas vezes ao mesmo tempo */
+  chamarSupabase('rpc/comparativo_setor', { p_setor: f.setor })
+    .then(linhas => {
+      mediasPorSetor[f.setor] = linhas[0] || null;
+      const atual = lerFicha();
+      if (atual.setor === f.setor && !$('laudo').hidden) escreverComparativo(atual, calcular(atual.respostas));
+    })
+    .catch(() => { delete mediasPorSetor[f.setor]; });
+}
+
+/* "N diagnósticos já feitos" na abertura */
+function mostrarContador() {
+  if (!supabaseAtivo()) return;
+  chamarSupabase('rpc/total_diagnosticos', {})
+    .then(total => {
+      const n = Number(total);
+      if (!n) return;
+      $('contador').textContent = `${n.toLocaleString('pt-BR')} ${n === 1 ? 'diagnóstico feito' : 'diagnósticos feitos'} com o Explicite`;
+      $('contador').hidden = false;
+    })
+    .catch(() => {});
 }
 
 /* Tema claro e escuro: só a preferência de tema é salva no navegador */
@@ -1024,6 +1133,7 @@ $('btn-limpar').addEventListener('click', () => {
   abrirFicha(0);
 });
 $('btn-imprimir').addEventListener('click', () => window.print());
+mostrarContador();
 
 aplicarTema(temaAtual());
 $('btn-tema').addEventListener('click', () => aplicarTema(temaAtual() === 'light' ? 'dark' : 'light', { salvar: true }));

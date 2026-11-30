@@ -53,7 +53,7 @@ Small and medium-sized businesses know they need to modernize, but they don't kn
 | Event mode | Header button or the F key: fullscreen, hidden cursor and, after 45 seconds without use, an automatic showcase of fictitious cases. The showcase clears the previous visitor's form and closes on any tap or key. Opening the page with `?evento` turns the mode on, and `?ocioso=30` changes the idle time. |
 | RNF01 Static cloud hosting | Runs entirely in the browser from `index.html`, with Tailwind and Chart.js via CDN and no build step. CSS and JavaScript live in their own files (see Repository Structure). |
 | RNF02 Responsive | Layout tested on desktop and mobile, including a 390 px width, in both themes. |
-| RNF03 Privacy by Design | No form data is sent or stored. Only the theme preference (light or dark) is kept in the browser's `localStorage`. The notice is in the footer. |
+| RNF03 Privacy by Design | The company name never leaves the browser. Each report creates an anonymous record in Supabase (São Paulo region) only to count usage; sector, size and answers are stored only with permission (checkbox in the form) and feed the sector comparison, shown once there are 5 assessments. Sample cases and automated tests store nothing. The database only accepts inserts (RLS) and no outsider can read the records. The theme preference is kept in `localStorage`. The notice is in the footer. |
 | RNF04 Documentation | This file. |
 
 ### Repository Structure
@@ -71,6 +71,7 @@ Small and medium-sized businesses know they need to modernize, but they don't kn
 ├── favicon.png             Browser tab icon
 ├── qr-site.svg             QR code for the site, generated once and saved as a file
 ├── package.json            Test dependency (not used by the site)
+├── supabase/               schema.sql (table, RLS and functions) and consultas.sql (team reports)
 ├── tests/                  Playwright tests in Chromium, Firefox and WebKit
 ├── .github/workflows/      Workflow that runs the tests on every push
 ├── README.md               Documentation in Portuguese

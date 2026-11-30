@@ -51,7 +51,7 @@ Pequenas e médias empresas sabem que precisam modernizar a operação, mas não
 | Modo evento | Botão no cabeçalho ou tecla F: tela cheia, cursor escondido e, depois de 45 segundos sem uso, uma vitrine automática com casos fictícios. A vitrine apaga a ficha de quem saiu e fecha com qualquer toque ou tecla. Abrir com `?evento` liga o modo, e `?ocioso=30` muda o tempo de espera. |
 | RNF01 Nuvem estática | Roda 100% no navegador a partir do `index.html`, com Tailwind e Chart.js por CDN e sem etapa de build. CSS e JavaScript ficam em arquivos próprios (ver Estrutura do Repositório). |
 | RNF02 Responsivo | Layout testado em computador e celular, inclusive em 390 px de largura, nos dois temas. |
-| RNF03 Privacy by Design | Nenhum dado do formulário é enviado nem salvo. Só a preferência de tema (claro ou escuro) fica no `localStorage` do navegador. O aviso está no rodapé. |
+| RNF03 Privacy by Design | O nome da empresa nunca sai do navegador. Cada laudo gera um registro anônimo no Supabase (região São Paulo) só para contar o uso; setor, porte e respostas são gravados apenas com autorização (caixa no cadastro) e alimentam o comparativo do setor, exibido a partir de 5 diagnósticos. Casos exemplo e testes automatizados não gravam nada. O banco só aceita inserções (RLS) e ninguém de fora lê os registros. A preferência de tema fica no `localStorage`. O aviso está no rodapé. |
 | RNF04 Documentação | Este arquivo. |
 
 ### Estrutura do Repositório
@@ -69,6 +69,7 @@ Pequenas e médias empresas sabem que precisam modernizar a operação, mas não
 ├── favicon.png             Ícone da aba do navegador
 ├── qr-site.svg             QR code do site, gerado uma vez e salvo como arquivo
 ├── package.json            Dependência dos testes (o site não usa)
+├── supabase/               schema.sql (tabela, RLS e funções) e consultas.sql (relatórios da equipe)
 ├── tests/                  Testes Playwright em Chromium, Firefox e WebKit
 ├── .github/workflows/      Workflow que roda os testes a cada push
 ├── README.md               Documentação em português

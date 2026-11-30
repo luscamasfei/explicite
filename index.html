@@ -69,6 +69,7 @@
         <button type="button" id="btn-comecar" class="botao botao-claro botao-chamativo">Começar diagnóstico</button>
         <button type="button" id="btn-demo" class="botao-texto">Carregar caso exemplo</button>
       </div>
+      <p id="contador" class="contador" aria-live="polite" hidden></p>
       <div class="qr">
         <img src="qr-site.svg" alt="QR code para luscamasfei.github.io/explicite" width="112" height="112">
         <p><strong>Faça no seu celular</strong>Aponte a câmera para o código ou acesse luscamasfei.github.io/explicite</p>
@@ -100,6 +101,8 @@
             <select id="porte" class="campo"></select></label>
           <label><span class="campo-rotulo">Software principal</span>
             <select id="software" class="campo"></select></label>
+          <label class="autorizacao"><input id="compartilhar" type="checkbox" checked>
+            <span>Incluir meu diagnóstico nas estatísticas anônimas do Explicite, <strong>sem o nome da empresa</strong> (só setor, porte e respostas), para comparar empresas do mesmo setor.</span></label>
         </div>
       </section>
       <div id="perguntas"></div>
@@ -130,6 +133,7 @@
         <p class="selo"><i></i><span id="l-estagio"></span></p>
         <p id="l-resumo" class="resumo"></p>
         <p id="l-trava" class="alerta" hidden></p>
+        <p id="l-comparativo" class="caso comparativo" hidden></p>
       </div>
       <div class="medidor surge" style="--d:.2s">
         <p class="quadrante"><b id="q-infra"></b>Nuvem</p>
@@ -214,7 +218,7 @@
 <footer class="rodape nao-imprimir">
   <div class="moldura">
     <p><strong>Privacy by Design (LGPD): todos os cálculos são processados localmente no seu navegador.</strong></p>
-    <p>Os dados preenchidos não são enviados nem armazenados em bancos de dados externos, e somem ao fechar a página. Só a preferência de tema, claro ou escuro, fica guardada neste navegador. Fontes e bibliotecas vêm de CDNs públicas, que não recebem o conteúdo do formulário.</p>
+    <p>O nome da empresa nunca sai do seu navegador. Ao gerar o laudo, registramos apenas que um diagnóstico foi feito e, se você autorizar, o setor, o porte e as respostas, de forma anônima, em um banco de dados no Brasil (Supabase, região São Paulo). Esses dados servem para contar o uso e comparar empresas do mesmo setor. Casos exemplo não são registrados. A preferência de tema, claro ou escuro, fica guardada só neste navegador.</p>
     <p>Criado por Lucas Maffei, Vinicius De Marco Rodrigues, Matheus Pereira e Thales Monteiro para a unidade curricular Exploração Digital e Fundamentos Tecnológicos.</p>
   </div>
 </footer>

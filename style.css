@@ -249,6 +249,12 @@ html.intro .abertura-texto, html.intro .vivo, html.intro .faixa { opacity: 0; tr
 .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 32px; margin-top: 34px; }
 @media (max-width: 620px) { .campos { grid-template-columns: minmax(0, 1fr); } }
 .campo-rotulo { display: block; color: var(--apagado); font-size: 15px; }
+/* Autorização das estatísticas anônimas (Supabase) */
+.autorizacao { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; color: var(--apagado); font-size: 15px; line-height: 1.45; cursor: pointer; }
+.autorizacao input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--ciano); cursor: pointer; }
+.autorizacao strong { color: var(--texto); font-weight: 500; }
+.contador { margin-top: 18px; color: var(--apagado); font-size: 15px; }
+.comparativo { border-left-color: var(--ciano-2); }
 .campo { width: 100%; min-height: 50px; padding: 8px 0; border-bottom: 1px solid var(--campo-linha); background: transparent; color: var(--texto); font-size: 20px; border-radius: 0; transition: border-color .18s; }
 .campo::placeholder { color: var(--apagado); opacity: .6; }
 .campo option { background: var(--superficie); color: var(--texto); }

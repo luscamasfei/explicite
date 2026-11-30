@@ -274,3 +274,68 @@ test.describe('layout e movimento', () => {
     expect(erros).toEqual([]);
   });
 });
+
+test.describe('estatísticas anônimas (Supabase simulado)', () => {
+  /* Sobe o site apontando para um Supabase falso e guarda o que seria gravado */
+  async function abrirComBanco(page) {
+    const gravados = [];
+    await page.addInitScript(() => {
+      window.EXPLICITE_TESTA_SUPABASE = { url: 'https://teste.supabase.co', chave: 'sb_publishable_teste' };
+    });
+    await page.route('https://teste.supabase.co/**', async route => {
+      const req = route.request();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (req.url().endsWith('/rest/v1/diagnosticos')) { gravados.push(JSON.parse(req.postData())); return route.fulfill({ status: 201, headers: cors, body: '' }); }
+      if (req.url().endsWith('/rpc/total_diagnosticos')) return route.fulfill({ status: 200, headers: cors, body: '42' });
+      if (req.url().endsWith('/rpc/comparativo_setor')) {
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify([{ total: 12, media_geral: 55, media_infra: 60, media_sistemas: 50, media_ia: 40, media_gov: 70 }]) });
+      }
+      return route.fulfill({ status: 404, headers: cors, body: '{}' });
+    });
+    const erros = await abrir(page);
+    return { gravados, erros };
+  }
+
+  async function responderTudo(page, tecla, { compartilhar = true } = {}) {
+    await page.click('#btn-comecar');
+    await page.fill('#empresa', 'Padaria Secreta');
+    await page.selectOption('#setor', 'varejo');
+    await page.selectOption('#porte', '1');
+    await page.selectOption('#software', 'pronto');
+    if (!compartilhar) await page.uncheck('#compartilhar');
+    await page.click('#btn-avancar');
+    for (let i = 1; i <= 8; i++) {
+      await expect(page.locator('#dica')).toHaveText(`${i} de 8`);
+      await page.keyboard.press(tecla);
+    }
+    await expect(page.locator('#laudo')).toBeVisible();
+  }
+
+  test('grava um registro anônimo, mostra contador e comparativo do setor', async ({ page }) => {
+    const { gravados, erros } = await abrirComBanco(page);
+    await expect(page.locator('#contador')).toHaveText('42 diagnósticos feitos com o Explicite');
+    await responderTudo(page, '2');
+    await expect(page.locator('#l-comparativo')).toContainText('12 empresas');
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0]).toMatchObject({ origem: 'site', compartilhado: true, setor: 'varejo', porte: 1, nota_geral: 33, r_lgpd: 1 });
+    expect(JSON.stringify(gravados[0])).not.toContain('Padaria');
+    expect(erros).toEqual([]);
+  });
+
+  test('sem autorização, só conta o uso', async ({ page }) => {
+    const { gravados } = await abrirComBanco(page);
+    await responderTudo(page, '3', { compartilhar: false });
+    await expect.poll(() => gravados.length).toBe(1);
+    expect(gravados[0]).toEqual({ origem: 'site', versao: '2026.11', compartilhado: false });
+  });
+
+  test('caso exemplo não grava nada', async ({ page }) => {
+    const { gravados } = await abrirComBanco(page);
+    await page.click('#btn-demo');
+    await expect(page.locator('#laudo')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(gravados).toHaveLength(0);
+    await expect(page.locator('#l-comparativo')).toBeHidden();
+  });
+});
