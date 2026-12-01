@@ -662,8 +662,8 @@ function desenharMedidor(r) {
    natureza e pode ficar no código. Quem protege o banco são as regras de RLS do arquivo
    supabase/schema.sql. NUNCA coloque aqui a "secret key" nem a "service_role key". */
 const SUPABASE = {
-  url: 'https://SEU-PROJETO.supabase.co',
-  chave: 'COLE-AQUI-A-PUBLISHABLE-KEY'
+  url: 'https://falrihhmtpbggjfkghfh.supabase.co',
+  chave: 'sb_publishable_N5yoV47xdXFyT0x5AV3IJw_78rgHvAV'
 };
 const VERSAO = '2026.11';
 const mediasPorSetor = {};
